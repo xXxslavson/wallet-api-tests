@@ -1,0 +1,20 @@
+# --- секреты и локальный конфиг ---
+.env
+
+# --- виртуальные окружения ---
+venv/
+.venv/
+
+# --- кэши Python и pytest ---
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- отчёты (пригодится на этапе Allure) ---
+allure-results/
+allure-report/
+
+# --- мусор ОС и IDE ---
+.DS_Store
+.vscode/
+.idea/

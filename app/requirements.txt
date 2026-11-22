@@ -1,0 +1,5 @@
+# runtime deps
+fastapi==0.141.1
+psycopg2-binary==2.9.13
+SQLAlchemy==2.0.52
+uvicorn==0.52.4
