@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
-from app.database import SessionLocal, WalletORM
+from database import SessionLocal, WalletORM
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
