@@ -8,6 +8,8 @@ import requests
 from dotenv import load_dotenv
 from psycopg2.extras import RealDictCursor
 
+from clients.wallets import WalletsClient
+
 load_dotenv()
 
 DB_HOST = os.environ["DB_HOST"]
@@ -73,17 +75,28 @@ def unique_network(db):
         # LIKE с % на конце: удаляем и саму сеть, и всё, что начинается с её имени
         cur.execute("DELETE FROM wallets WHERE network LIKE %s", (network + "%",))
 
-@pytest.fixture
-def wallet(unique_network):
-    return create_wallet(unique_network)
+@pytest.fixture(scope="session")
+def client():
+    wallets_client = WalletsClient(BASE_URL)
+    yield wallets_client
+    wallets_client.close()
 
-def create_wallet(network, address="1", balance=1.1):
-    # обычная функция на уровне модуля: вызывай сколько угодно раз и с разными аргументами
-    response = requests.post(
-        f"{BASE_URL}/wallet",
-        json={"address": address, "network": network,
-              "balance": balance, "is_active": True},
-        timeout=15,
-    )
-    response.raise_for_status()  # упадёт тут, а не на KeyError три строки ниже
-    return response.json()
+@pytest.fixture
+def make_wallet(client):
+    def _make(network, **overrides):
+        payload = {
+            "address": "1",
+            "network": network,
+            "balance": 1.1,
+            "is_active": True,
+            **overrides,               # последним: переданное тестом перезаписывает дефолты
+        }
+        response = client.create_wallet(payload)
+        assert response.status_code == 201, f"не смог создать кошелёк: {response.text}"
+        return response.json()
+
+    return _make
+
+@pytest.fixture
+def wallet(make_wallet, unique_network):
+    return make_wallet(unique_network)
