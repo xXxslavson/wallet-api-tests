@@ -9,7 +9,7 @@ class WalletOut(BaseModel):
     address: str
     network: str
     balance: float
-    # is_active: bool
+    is_active: bool
 
 class HTTPErrorResponse(BaseModel):
     """Ошибка, выброшенная через HTTPException: {"detail": "<текст>"}."""

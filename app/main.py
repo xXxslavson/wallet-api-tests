@@ -42,7 +42,7 @@ def create_wallet(wallet: Wallet, db: Session = Depends(get_db)):
     return new_wallet
 
 
-@app.get("/wallet/{wallet_id}")
+@app.get("/wallet/{wallet_id}", response_model=WalletOut)
 def get_wallet(wallet_id: int, db: Session = Depends(get_db)):
     # ищем кошелёк по id в нашей "фейковой БД"
     wallet = db.query(WalletORM).filter(WalletORM.id == wallet_id).first()
@@ -55,7 +55,7 @@ def get_wallet(wallet_id: int, db: Session = Depends(get_db)):
     # если дошли сюда — кошелёк найден, возвращаем как обычно
     return wallet
 
-@app.get("/wallets")
+@app.get("/wallets", response_model=list[WalletOut])
 def get_all_wallets(network: str | None = None, db: Session = Depends(get_db)):
 
     if network is not None:
@@ -64,7 +64,7 @@ def get_all_wallets(network: str | None = None, db: Session = Depends(get_db)):
     else:
         return db.query(WalletORM).all()
 
-@app.delete("/wallet/{wallet_id}")
+@app.delete("/wallet/{wallet_id}", response_model=WalletOut)
 def delete_wallet(wallet_id: int, db: Session = Depends(get_db)):
     wallet = db.query(WalletORM).filter(WalletORM.id == wallet_id).first()
     if wallet is None:
