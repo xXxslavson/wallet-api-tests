@@ -144,3 +144,8 @@ def insert_wallet(db, created_ids):
         return row
 
     return _insert
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if "db" in item.fixturenames:
+            item.add_marker(pytest.mark.db)
