@@ -35,6 +35,20 @@ def test_get_wallet(client, wallet):
     expected = WalletOut.model_validate(wallet)
     assert actual == expected
 
+@pytest.mark.xfail(
+    reason="БД допускает NULL в balance, модель ответа API — нет: GET отдаёт 500. "
+           "Ожидаемое поведение не определено — вопрос команде",
+    strict=True,
+)
+def test_get_wallet_with_null_balance(client, insert_wallet, unique_network):
+    inserted = insert_wallet(unique_network, balance=None)   # NULL в базе
+    response = client.get_wallet(inserted["id"])
+    assert response.status_code == 200, response.text
+    body = response.json()
+    actual = WalletOut.model_validate(body)
+    expected = WalletOut.model_validate(inserted)
+    assert actual == expected
+
 def test_get_invalid_wallet(client):
     wallet_id = 0
     response = client.get_wallet(wallet_id)
@@ -43,7 +57,7 @@ def test_get_invalid_wallet(client):
     err = HTTPErrorResponse.model_validate(body)
     assert err.detail == "wallet not found"
     
-def test_delete_wallet(client, wallet):
+def test_delete_wallet(db, client, wallet):
     wallet_id = wallet["id"]
     response = client.delete_wallet(wallet_id)
     assert response.status_code == 200, response.text
@@ -52,6 +66,10 @@ def test_delete_wallet(client, wallet):
     body = response.json()
     err = HTTPErrorResponse.model_validate(body)
     assert err.detail == "wallet not found"
+    with db.cursor() as cur:
+            cur.execute("SELECT * FROM wallets WHERE id = %s", (wallet_id,))
+            wallet_db = cur.fetchone()
+    assert wallet_db is None, f"wallet {wallet_id} found in DB"
     
 def test_get_wallets_filter(client, make_wallet, unique_network):
     network = unique_network
@@ -74,9 +92,10 @@ def test_get_wallets_filter(client, make_wallet, unique_network):
     pytest.param("address", "a"*129, "string_too_long", id="address-too-long"),
     pytest.param("network", "a", "string_pattern_mismatch", id="invalid-network"),
     pytest.param("address", "", "string_too_short", id="address-too-short"),
+    pytest.param("network", "bad!net", "string_pattern_mismatch", id="network-forbidden-char"),
     ]
 )
-def test_create_invalid_wallet(client, unique_network, field, value, error_type):
+def test_create_invalid_wallet(db, client, unique_network, field, value, error_type):
     payload = {"address": "1", "network": unique_network, "balance": 1.1, "is_active": True}
     if value is MISSING:
         del payload[field]
@@ -88,3 +107,16 @@ def test_create_invalid_wallet(client, unique_network, field, value, error_type)
     assert len(error.detail) == 1, response.text
     assert error.detail[0].loc == ["body", field], response.text
     assert error.detail[0].type == error_type, response.text
+    with db.cursor() as cur:
+        cur.execute("SELECT count(*) from wallets WHERE network = %s", (payload["network"],))
+        rows_count = cur.fetchone()["count"]
+    assert rows_count == 0, f"после 422 в БД появилось строк: {rows_count} (network={payload['network']})"
+
+def test_get_wallet_from_db(client, insert_wallet, unique_network):
+    inserted = insert_wallet(unique_network, address="xmr_addr", balance=42.5)
+    response = client.get_wallet(inserted["id"])
+    assert response.status_code == 200, response.text
+    body = response.json()
+    actual = WalletOut.model_validate(body)
+    expected = WalletOut.model_validate(inserted)
+    assert actual == expected

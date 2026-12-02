@@ -110,3 +110,37 @@ def created_ids(db):
             # значение передаём вторым аргументом, а не через f-строку:
             # LIKE с % на конце: удаляем и саму сеть, и всё, что начинается с её имени
             cur.execute("DELETE FROM wallets WHERE id = ANY(%s)", (ids,))
+
+@pytest.fixture
+def insert_wallet(db, created_ids):
+    # Фабрика: создаёт кошелёк НАПРЯМУЮ в БД, минуя API.
+    # Нужна, когда тестируем чтение (GET) и не хотим зависеть от POST.
+
+    def _insert(network, **overrides):
+        payload = {
+            "address": "1",
+            "network": network,
+            "balance": 1.1,
+            "is_active": True,
+            **overrides,
+        }
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO wallets (address, network, balance, is_active)
+                VALUES (%(address)s, %(network)s, %(balance)s, %(is_active)s)
+                RETURNING *
+                """,
+                # %(имя)s берёт значение из словаря по ключу — передаём payload целиком.
+                # psycopg2 сам экранирует значения, а None превратит в NULL
+                payload,
+            )
+            # RETURNING * — вся вставленная строка; RealDictCursor отдаёт её как dict:
+            # {"id": 57, "address": "1", "network": "...", "balance": 1.1, "is_active": True}
+            row = cur.fetchone()
+
+        # регистрируем на уборку: created_ids удалит строку в teardown при любом исходе теста
+        created_ids.append(row["id"])
+        return row
+
+    return _insert
