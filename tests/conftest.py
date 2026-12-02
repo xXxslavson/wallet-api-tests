@@ -100,3 +100,13 @@ def make_wallet(client):
 @pytest.fixture
 def wallet(make_wallet, unique_network):
     return make_wallet(unique_network)
+
+@pytest.fixture
+def created_ids(db):
+    ids = []
+    yield ids
+
+    with db.cursor() as cur:
+            # значение передаём вторым аргументом, а не через f-строку:
+            # LIKE с % на конце: удаляем и саму сеть, и всё, что начинается с её имени
+            cur.execute("DELETE FROM wallets WHERE id = ANY(%s)", (ids,))

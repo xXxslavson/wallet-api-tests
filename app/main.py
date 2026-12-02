@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from database import SessionLocal, WalletORM
 from fastapi import Depends
 from sqlalchemy.orm import Session
@@ -10,9 +10,9 @@ app = FastAPI()
 # какие поля обязательны, какие есть значения по умолчанию, какие типы
 #комментарий для задания 5
 class Wallet(BaseModel):
-    address: str            # обязательное поле, тип str
-    network: str            # обязательное поле, тип str
-    balance: float = 0.0    # необязательное — если не передали, будет 0.0
+    address: str = Field(min_length=1, max_length=128)            # обязательное поле, тип str, длина от 1 до 128 вкл.
+    network: str = Field(pattern=r"^[A-Za-z0-9_]{2,32}$")            # обязательное поле, тип str
+    balance: float = Field(default=0.0, ge=0)    # необязательное — если не передали, будет 0.0
     is_active: bool = True  # необязательное — по умолчанию True
 
 class WalletOut(Wallet):
