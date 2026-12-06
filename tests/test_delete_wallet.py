@@ -1,6 +1,13 @@
 from models.wallet import HTTPErrorResponse
 import pytest
+import allure
 
+pytestmark = [
+    allure.epic("Wallets API"),
+    allure.feature("Delete wallet"),
+]
+
+@allure.title("Удаление кошелька")
 @pytest.mark.smoke
 @pytest.mark.db
 def test_delete_wallet(db, client, wallet):

@@ -1,6 +1,13 @@
 from models.wallet import WalletOut, ValidationErrorResponse, HTTPErrorResponse
 import pytest
+import allure
 
+pytestmark = [
+    allure.epic("Wallets API"),
+    allure.feature("Get wallet with filter"),
+]
+
+@allure.title("Получить кошелек, используя фильтр")
 @pytest.mark.smoke
 @pytest.mark.db
 def test_get_wallets_filter(client, make_wallet, unique_network):

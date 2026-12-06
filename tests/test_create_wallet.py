@@ -1,8 +1,22 @@
 from models.wallet import WalletOut, ValidationErrorResponse, HTTPErrorResponse
 import pytest
+import allure
 
-MISSING = object()
+pytestmark = [
+    allure.epic("Wallets API"),
+    allure.feature("Create wallet"),
+]
 
+class _Missing:
+    """Маркер «поле отсутствует в payload» (не путать с None = null)."""
+    def __repr__(self) -> str:
+        # __repr__ — то, как объект выглядит при выводе: в отчётах, логах, отладке
+        return "<MISSING>"
+
+
+MISSING = _Missing()   # единственный экземпляр; сравнение по-прежнему через is
+
+@allure.title("Создание кошелька с валидными данными")
 @pytest.mark.parametrize("overrides", [
     pytest.param({}, id="typical", marks=pytest.mark.smoke),                  # ничего не меняем — типичный случай
     pytest.param({"balance": 0}, id="balance-zero"),
@@ -39,6 +53,7 @@ def test_create_wallet(client, created_ids, unique_network, db, overrides):
     ]
 )
 @pytest.mark.db
+@allure.title("Отклонение при создании: {field} = {value!r} → {error_type}")
 def test_create_invalid_wallet(db, client, unique_network, field, value, error_type):
     payload = {"address": "1", "network": unique_network, "balance": 1.1, "is_active": True}
     if value is MISSING:

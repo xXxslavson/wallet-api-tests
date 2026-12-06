@@ -1,5 +1,8 @@
 import requests
 
+import allure
+import json
+
 class WalletsClient:
     """Тонкая обёртка над HTTP API сервиса кошельков.
 
@@ -19,13 +22,34 @@ class WalletsClient:
         self.session = requests.Session()
 
     def _request(self, method: str, path: str, **kwargs) -> requests.Response:
-        # единая точка для ВСЕХ запросов клиента. Сейчас тут только таймаут,
-        # потом в одном месте добавятся логирование и шаги Allure.
+        # единая точка для ВСЕХ запросов клиента.
         # **kwargs — все именованные аргументы (json=, params=...) пачкой.
         # setdefault ставит timeout, только если его НЕ передали явно:
         # тест при желании может переопределить
         kwargs.setdefault("timeout", self.timeout)
-        return self.session.request(method, f"{self.base_url}{path}", **kwargs)
+        url = f"{self.base_url}{path}"
+        # allure.step — именованный шаг в отчёте; всё внутри with попадёт «под» него
+        with allure.step(f"{method} {path}"):
+            if "json" in kwargs:
+                allure.attach(
+                    # ensure_ascii=False — кириллица как есть, а не \u0430\u0434...
+                    # indent=2 — красиво, с отступами
+                    json.dumps(kwargs["json"], ensure_ascii=False, indent=2),
+                    name="request body",
+                    attachment_type=allure.attachment_type.JSON,
+                )
+            response = self.session.request(method, url, **kwargs)
+            allure.attach(
+                response.url,           # полный адрес, как он реально ушло: с query-строкой
+                name="request url",
+                attachment_type=allure.attachment_type.TEXT,
+            )
+            allure.attach(
+                response.text,
+                name=f"response {response.status_code}",
+                attachment_type=allure.attachment_type.JSON,
+            )
+        return response
 
     def create_wallet(self, payload: dict) -> requests.Response:
         # payload целиком приходит снаружи, а не address=, network=...:
