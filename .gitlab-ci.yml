@@ -1,0 +1,55 @@
+# .gitlab-ci.yml
+stages:
+  - lint
+  - test
+
+# когда запускать пайплайн: на merge request и на push в основную ветку
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+lint:
+  stage: lint
+  image: python:3.13-slim          # у каждой задачи свой образ — тут нужен только Python
+  script:
+    - pip install -r requirements-dev.txt
+    - ruff check .
+    - ruff format --check .
+
+test:
+  stage: test
+  image: docker:27                 # образ с docker CLI (и плагином compose)
+  services:
+    - docker:27-dind               # Docker-демон рядом, доступен по имени хоста «docker»
+  variables:
+    # куда docker CLI отправляет команды: в демон из сервиса, без TLS (проще для учебного CI)
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    # куда ходят тесты: контейнеры живут внутри dind → хост «docker», а не localhost.
+    # Переменные окружения CI побеждают значения из .env (load_dotenv их не перезаписывает)
+    BASE_URL: http://docker:8000
+    DB_HOST: docker
+    DB_PORT: "5433"
+  before_script:
+    # образ docker:27 — на Alpine Linux; Python ставим пакетным менеджером apk.
+    # Свежий Alpine не даёт ставить pip-пакеты в системный Python → создаём venv
+    - apk add --no-cache python3 py3-pip
+    - python3 -m venv .venv
+    - . .venv/bin/activate
+    - pip install -r requirements-dev.txt
+    - cp .env.example .env
+  script:
+    - docker compose up -d --build
+    - pytest --alluredir=allure-results --junitxml=report.xml
+  after_script:
+    # выполняется всегда, даже если script упал: логи сервисов и уборка
+    - docker compose logs
+    - docker compose down -v
+  artifacts:
+    when: always                   # сохранить и при падении
+    expire_in: 30 days
+    paths:
+      - allure-results
+    reports:
+      junit: report.xml            # → вкладка Tests в пайплайне
