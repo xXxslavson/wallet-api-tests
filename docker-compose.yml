@@ -28,7 +28,7 @@ services:                       # каждый сервис = будущий к�
     build: ./app                    # собрать образ из Dockerfile в этой папке (вместо image:)
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}         # ← здесь твоё решение, см. задание
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
       - "8000:8000"             # дверь для Mac
     depends_on:
