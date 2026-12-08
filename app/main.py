@@ -12,18 +12,15 @@ app = FastAPI()
 # какие поля обязательны, какие есть значения по умолчанию, какие типы
 # комментарий для задания 5
 class Wallet(BaseModel):
-     # обязательное поле, тип str, длина от 1 до 128 вкл.
-    address: str = Field(
-        min_length=1, max_length=128
-    ) 
+    # обязательное поле, тип str, длина от 1 до 128 вкл.
+    address: str = Field(min_length=1, max_length=128)
     # обязательное поле, тип str
-    network: str = Field(pattern=r"^[A-Za-z0-9_]{2,32}$")  
+    network: str = Field(pattern=r"^[A-Za-z0-9_]{2,32}$")
     # необязательное — если не передали, будет 0.0
-    balance: float = Field(
-        default=0.0, ge=0
-    )  
+    balance: float = Field(default=0.0, ge=0)
     # необязательное — по умолчанию True
-    is_active: bool = True  
+    is_active: bool = True
+
 
 class WalletOut(Wallet):
     id: int
