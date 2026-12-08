@@ -1,0 +1,64 @@
+# .github/workflows/tests.yml
+name: tests
+
+# когда запускать: при push в main и на любой pull request
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # чистая виртуальная машина Ubuntu; Docker и docker compose на ней уже есть
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. скачать код репозитория на машину
+      - uses: actions/checkout@v4
+
+      # 2. Python той же версии, что в образе сервиса.
+      #    cache: pip — кэшировать пакеты между прогонами (быстрее)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+
+      # 3. линтер — до тестов
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      # 4. конфиг: учебные значения из шаблона работают «из коробки»
+      - name: Prepare .env
+        run: cp .env.example .env
+
+      # 5. поднять api + db; wait_for_api в тестах сам дождётся готовности
+      - name: Start services
+        run: docker compose up -d --build
+
+      - name: Run tests
+        run: pytest --alluredir=allure-results --clean-alluredir
+
+      # 6. если что-то упало — вывести логи контейнеров в лог CI.
+      #    failure() — шаг выполняется, только если какой-то шаг выше упал
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs
+
+      # 7. сохранить результаты Allure как артефакт (скачивается со страницы прогона).
+      #    always() — при любом исходе: результаты упавшего прогона нужнее всего
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
