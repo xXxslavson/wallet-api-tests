@@ -17,7 +17,7 @@ class Wallet(BaseModel):
     # обязательное поле, тип str
     network: str = Field(pattern=r"^[A-Za-z0-9_]{2,32}$")
     # необязательное — если не передали, будет 0.0
-    balance: float = Field(default=0.0, gt=0)
+    balance: float = Field(default=0.0, ge=0)
     # необязательное — по умолчанию True
     is_active: bool = True
 
