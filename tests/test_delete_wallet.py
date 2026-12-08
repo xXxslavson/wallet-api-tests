@@ -1,11 +1,12 @@
-from models.wallet import HTTPErrorResponse
-import pytest
 import allure
+import pytest
+from models.wallet import HTTPErrorResponse
 
 pytestmark = [
     allure.epic("Wallets API"),
     allure.feature("Delete wallet"),
 ]
+
 
 @allure.title("Удаление кошелька")
 @pytest.mark.smoke
@@ -20,6 +21,6 @@ def test_delete_wallet(db, client, wallet):
     err = HTTPErrorResponse.model_validate(body)
     assert err.detail == "wallet not found"
     with db.cursor() as cur:
-            cur.execute("SELECT * FROM wallets WHERE id = %s", (wallet_id,))
-            wallet_db = cur.fetchone()
+        cur.execute("SELECT * FROM wallets WHERE id = %s", (wallet_id,))
+        wallet_db = cur.fetchone()
     assert wallet_db is None, f"wallet {wallet_id} found in DB"

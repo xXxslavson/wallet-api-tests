@@ -1,14 +1,17 @@
 # database.py
 from os import getenv
-from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean
-from sqlalchemy.orm import sessionmaker, declarative_base
+
+from sqlalchemy import Boolean, Column, Float, Integer, String, create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker
 
 # строка подключения: диалект+драйвер://пользователь:пароль@хост:порт/имя_бд
 # на локальной инсталляции brew обычно пользователь = твой системный юзер, без пароля
 
-DATABASE_URL = getenv("DATABASE_URL", "postgresql+psycopg2://vyacheslavkoloskov@localhost:5432/wallets_db")
+DATABASE_URL = getenv(
+    "DATABASE_URL", "postgresql+psycopg2://vyacheslavkoloskov@localhost:5432/wallets_db"
+)
 
-# DATABASE_URL = "postgresql+psycopg2://vyacheslavkoloskov@localhost:5432/wallets_db" - старый вариант 
+# DATABASE_URL = "postgresql+psycopg2://vyacheslavkoloskov@localhost:5432/wallets_db" - старый вариант
 
 # engine — это не само соединение, а "фабрика соединений" + пул соединений,
 # создаётся один раз на всё приложение
@@ -40,4 +43,3 @@ class WalletORM(Base):
 # если их там ещё нет (в проде так не делают — там Alembic-миграции,
 # но для учебного проекта достаточно)
 Base.metadata.create_all(bind=engine)
-

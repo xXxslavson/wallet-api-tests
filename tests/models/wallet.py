@@ -1,8 +1,11 @@
-from pydantic import BaseModel, ConfigDict
 from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
 
 class WalletOut(BaseModel):
     """Ожидаемая форма кошелька в ответах API."""
+
     model_config = ConfigDict(strict=True, extra="forbid")
 
     id: int
@@ -11,14 +14,18 @@ class WalletOut(BaseModel):
     balance: float
     is_active: bool
 
+
 class HTTPErrorResponse(BaseModel):
     """Ошибка, выброшенная через HTTPException: {"detail": "<текст>"}."""
+
     model_config = ConfigDict(strict=True, extra="forbid")
 
     detail: str
 
+
 class ValidationErrorItem(BaseModel):
     """Одна ошибка валидации из ответа 422."""
+
     model_config = ConfigDict(strict=True, extra="forbid")
 
     type: str
@@ -36,8 +43,10 @@ class ValidationErrorItem(BaseModel):
     # как необязательное: | None = None — «может не быть, тогда None»
     ctx: dict | None = None
 
+
 class ValidationErrorResponse(BaseModel):
     """Ответ 422 от FastAPI: {"detail": [<ошибка>, <ошибка>, ...]}."""
+
     model_config = ConfigDict(strict=True, extra="forbid")
 
     # list[ValidationErrorItem] — «список, каждый элемент которого проверь моделью ValidationErrorItem».

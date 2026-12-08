@@ -1,11 +1,12 @@
-from models.wallet import WalletOut, ValidationErrorResponse, HTTPErrorResponse
-import pytest
 import allure
+import pytest
+from models.wallet import WalletOut
 
 pytestmark = [
     allure.epic("Wallets API"),
     allure.feature("Get wallet with filter"),
 ]
+
 
 @allure.title("Получить кошелек, используя фильтр")
 @pytest.mark.smoke

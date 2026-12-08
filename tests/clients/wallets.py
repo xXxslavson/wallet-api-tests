@@ -1,7 +1,8 @@
-import requests
+import json
 
 import allure
-import json
+import requests
+
 
 class WalletsClient:
     """Тонкая обёртка над HTTP API сервиса кошельков.
@@ -40,7 +41,7 @@ class WalletsClient:
                 )
             response = self.session.request(method, url, **kwargs)
             allure.attach(
-                response.url,           # полный адрес, как он реально ушло: с query-строкой
+                response.url,  # полный адрес, как он реально ушло: с query-строкой
                 name="request url",
                 attachment_type=allure.attachment_type.TEXT,
             )

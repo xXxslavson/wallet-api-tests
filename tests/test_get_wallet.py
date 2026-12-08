@@ -1,11 +1,12 @@
-from models.wallet import WalletOut, HTTPErrorResponse
-import pytest
 import allure
+import pytest
+from models.wallet import HTTPErrorResponse, WalletOut
 
 pytestmark = [
     allure.epic("Wallets API"),
     allure.feature("Get wallet"),
 ]
+
 
 @allure.title("Получить кошелек")
 @pytest.mark.smoke
@@ -19,6 +20,7 @@ def test_get_wallet(client, wallet):
     expected = WalletOut.model_validate(wallet)
     assert actual == expected
 
+
 @allure.title("Проверка записи кошелька в БД")
 @pytest.mark.db
 def test_get_wallet_from_db(client, insert_wallet, unique_network):
@@ -30,21 +32,23 @@ def test_get_wallet_from_db(client, insert_wallet, unique_network):
     expected = WalletOut.model_validate(inserted)
     assert actual == expected
 
+
 @allure.title("Проверка записи кошелька с нулевым балансом")
 @pytest.mark.xfail(
     reason="БД допускает NULL в balance, модель ответа API — нет: GET отдаёт 500. "
-           "Ожидаемое поведение не определено — вопрос команде",
+    "Ожидаемое поведение не определено — вопрос команде",
     strict=True,
 )
 @pytest.mark.db
 def test_get_wallet_with_null_balance(client, insert_wallet, unique_network):
-    inserted = insert_wallet(unique_network, balance=None)   # NULL в базе
+    inserted = insert_wallet(unique_network, balance=None)  # NULL в базе
     response = client.get_wallet(inserted["id"])
     assert response.status_code == 200, response.text
     body = response.json()
     actual = WalletOut.model_validate(body)
     expected = WalletOut.model_validate(inserted)
     assert actual == expected
+
 
 @allure.title("Получить несуществующий кошелек")
 def test_get_invalid_wallet(client):
