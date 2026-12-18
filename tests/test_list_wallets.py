@@ -4,13 +4,12 @@ from models.wallet import WalletOut
 
 pytestmark = [
     allure.epic("Wallets API"),
-    allure.feature("Get wallet with filter"),
+    allure.feature("List wallets"),
 ]
 
 
-@allure.title("Получить кошелек, используя фильтр")
+@allure.title("Фильтрация списка кошельков по сети")
 @pytest.mark.smoke
-@pytest.mark.db
 def test_get_wallets_filter(client, make_wallet, unique_network):
     network = unique_network
     wal1 = make_wallet(network=network, address="1", balance=1.1)

@@ -12,27 +12,24 @@ class _Missing:
     """Маркер «поле отсутствует в payload» (не путать с None = null)."""
 
     def __repr__(self) -> str:
-        # __repr__ — то, как объект выглядит при выводе: в отчётах, логах, отладке
+        # читаемое значение параметра в отчётах pytest и Allure
         return "<MISSING>"
 
 
-MISSING = _Missing()  # единственный экземпляр; сравнение по-прежнему через is
+MISSING = _Missing()  # сравнивать через is
 
 
 @allure.title("Создание кошелька с валидными данными")
 @pytest.mark.parametrize(
     "overrides",
     [
-        pytest.param(
-            {}, id="typical", marks=pytest.mark.smoke
-        ),  # ничего не меняем — типичный случай
+        pytest.param({}, id="typical", marks=pytest.mark.smoke),
         pytest.param({"balance": 0}, id="balance-zero"),
         pytest.param({"address": "a"}, id="1-symbol-address"),
         pytest.param({"network": "ab"}, id="2-char-network"),
         pytest.param({"address": "a" * 128}, id="128-symbol-address"),
     ],
 )
-@pytest.mark.db
 def test_create_wallet(client, created_ids, unique_network, db, overrides):
     payload = {
         "address": "1",
@@ -51,7 +48,7 @@ def test_create_wallet(client, created_ids, unique_network, db, overrides):
         cur.execute("SELECT * FROM wallets WHERE id = %s", (wallet_id,))
         wallet_db = cur.fetchone()
     assert wallet_db is not None, f"wallet {wallet_id} not found in DB"
-    # теперь сверяем поля БД с тем, что мы ОТПРАВИЛИ (payload), а не с ответом API
+    # сверяем БД с отправленным payload, а не с ответом API
     db_fields = {key: wallet_db[key] for key in payload}
     assert db_fields == payload, f"БД: {db_fields}, отправляли: {payload}"
 
@@ -70,7 +67,6 @@ def test_create_wallet(client, created_ids, unique_network, db, overrides):
         ),
     ],
 )
-@pytest.mark.db
 @allure.title("Отклонение при создании: {field} = {value!r} → {error_type}")
 def test_create_invalid_wallet(db, client, unique_network, field, value, error_type):
     payload = {
@@ -91,7 +87,7 @@ def test_create_invalid_wallet(db, client, unique_network, field, value, error_t
     assert error.detail[0].type == error_type, response.text
     with db.cursor() as cur:
         cur.execute(
-            "SELECT count(*) from wallets WHERE network = %s", (payload["network"],)
+            "SELECT count(*) FROM wallets WHERE network = %s", (payload["network"],)
         )
         rows_count = cur.fetchone()["count"]
     assert rows_count == 0, (

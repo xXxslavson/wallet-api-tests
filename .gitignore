@@ -10,7 +10,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# --- отчёты (пригодится на этапе Allure) ---
+# --- отчёты Allure ---
 allure-results/
 allure-report/
 
@@ -18,3 +18,4 @@ allure-report/
 .DS_Store
 .vscode/
 .idea/
+.ruff_cache/

@@ -4,7 +4,11 @@ from pydantic import BaseModel, ConfigDict
 
 
 class WalletOut(BaseModel):
-    """Ожидаемая форма кошелька в ответах API."""
+    """Ожидаемая форма кошелька в ответах API.
+
+    Описана независимо от модели сервиса: тест сверяет ответ с контрактом,
+    а не с текущей реализацией.
+    """
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -31,16 +35,12 @@ class ValidationErrorItem(BaseModel):
     type: str
     # loc — «адрес» проблемы: откуда ("body", "query", "path") и какое поле.
     # Бывают и числа: ошибка в 3-м элементе списка → ["body", "items", 2].
-    # str | int — «строка ИЛИ число»
     loc: list[str | int]
     msg: str
     # input — то, что прислал клиент: -1, "abc", null, объект... Тип заранее не известен.
-    # Any — «любой тип, не проверять»
     input: Any
-    # ctx появляется у ошибок ограничений: например, при balance: float = Field(ge=0)
-    # придёт "ctx": {"ge": 0}. Сейчас его нет, но на этапе 4 появится, а с
-    # extra="forbid" незнакомое поле уронит модель. Поэтому объявляем заранее
-    # как необязательное: | None = None — «может не быть, тогда None»
+    # ctx есть только у ошибок ограничений (например, ge=0 → {"ge": 0.0});
+    # необязательный, иначе extra="forbid" уронит модель на таких ошибках
     ctx: dict | None = None
 
 
@@ -49,6 +49,4 @@ class ValidationErrorResponse(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    # list[ValidationErrorItem] — «список, каждый элемент которого проверь моделью ValidationErrorItem».
-    # Pydantic сам пройдёт по списку и провалидирует каждый элемент.
     detail: list[ValidationErrorItem]

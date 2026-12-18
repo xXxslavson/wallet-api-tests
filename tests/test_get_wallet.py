@@ -8,9 +8,8 @@ pytestmark = [
 ]
 
 
-@allure.title("Получить кошелек")
+@allure.title("Получение кошелька по id")
 @pytest.mark.smoke
-@pytest.mark.db
 def test_get_wallet(client, wallet):
     wallet_id = wallet["id"]
     response = client.get_wallet(wallet_id)
@@ -21,8 +20,7 @@ def test_get_wallet(client, wallet):
     assert actual == expected
 
 
-@allure.title("Проверка записи кошелька в БД")
-@pytest.mark.db
+@allure.title("Чтение кошелька, созданного напрямую в БД")
 def test_get_wallet_from_db(client, insert_wallet, unique_network):
     inserted = insert_wallet(unique_network, address="xmr_addr", balance=42.5)
     response = client.get_wallet(inserted["id"])
@@ -33,13 +31,12 @@ def test_get_wallet_from_db(client, insert_wallet, unique_network):
     assert actual == expected
 
 
-@allure.title("Проверка записи кошелька с нулевым балансом")
+@allure.title("Чтение кошелька с balance = NULL в БД")
 @pytest.mark.xfail(
     reason="БД допускает NULL в balance, модель ответа API — нет: GET отдаёт 500. "
     "Ожидаемое поведение не определено — вопрос команде",
     strict=True,
 )
-@pytest.mark.db
 def test_get_wallet_with_null_balance(client, insert_wallet, unique_network):
     inserted = insert_wallet(unique_network, balance=None)  # NULL в базе
     response = client.get_wallet(inserted["id"])
@@ -50,7 +47,7 @@ def test_get_wallet_with_null_balance(client, insert_wallet, unique_network):
     assert actual == expected
 
 
-@allure.title("Получить несуществующий кошелек")
+@allure.title("Запрос несуществующего кошелька → 404")
 def test_get_invalid_wallet(client):
     wallet_id = 0
     response = client.get_wallet(wallet_id)

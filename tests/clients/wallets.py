@@ -12,36 +12,31 @@ class WalletsClient:
     """
 
     def __init__(self, base_url: str, timeout: float = 15):
-        # base_url приходит СНАРУЖИ (из conftest), клиент сам env не читает:
-        # так тот же клиент пойдёт и на локальный docker, и на стейдж
-        # rstrip("/"): "http://host:8000/" + "/wallet" не превратится в "//wallet"
+        # base_url передаётся снаружи, клиент сам env не читает:
+        # тот же клиент работает и с локальным docker, и со стендом.
+        # rstrip — чтобы при склейке с path не получился двойной слэш
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        # Session переиспользует TCP-соединение между запросами (keep-alive)
-        # и хранит общие настройки. Для CFS сюда один раз ляжет
-        # self.session.headers["X-API-Key"] = api_key — и каждый запрос пойдёт с ключом
+        # Session переиспользует соединение (keep-alive) и хранит общие заголовки —
+        # например, ключ авторизации задаётся один раз на клиента
         self.session = requests.Session()
 
     def _request(self, method: str, path: str, **kwargs) -> requests.Response:
-        # единая точка для ВСЕХ запросов клиента.
-        # **kwargs — все именованные аргументы (json=, params=...) пачкой.
-        # setdefault ставит timeout, только если его НЕ передали явно:
-        # тест при желании может переопределить
+        # Единая точка всех запросов: таймаут по умолчанию и шаги/вложения Allure.
+        # setdefault не перезаписывает timeout, если тест передал свой
         kwargs.setdefault("timeout", self.timeout)
         url = f"{self.base_url}{path}"
-        # allure.step — именованный шаг в отчёте; всё внутри with попадёт «под» него
         with allure.step(f"{method} {path}"):
             if "json" in kwargs:
                 allure.attach(
                     # ensure_ascii=False — кириллица как есть, а не \u0430\u0434...
-                    # indent=2 — красиво, с отступами
                     json.dumps(kwargs["json"], ensure_ascii=False, indent=2),
                     name="request body",
                     attachment_type=allure.attachment_type.JSON,
                 )
             response = self.session.request(method, url, **kwargs)
             allure.attach(
-                response.url,  # полный адрес, как он реально ушло: с query-строкой
+                response.url,  # итоговый адрес с query-строкой — то, что реально ушло
                 name="request url",
                 attachment_type=allure.attachment_type.TEXT,
             )

@@ -10,7 +10,6 @@ pytestmark = [
 
 @allure.title("Удаление кошелька")
 @pytest.mark.smoke
-@pytest.mark.db
 def test_delete_wallet(db, client, wallet):
     wallet_id = wallet["id"]
     response = client.delete_wallet(wallet_id)
