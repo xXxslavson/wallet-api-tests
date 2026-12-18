@@ -1,7 +1,5 @@
 # .gitlab-ci.yml
-stages:
-  - lint
-  - test
+stages: [lint, test]
 
 # когда запускать пайплайн: на merge request и на push в основную ветку
 workflow:
@@ -12,14 +10,31 @@ workflow:
 lint:
   stage: lint
   image: python:3.13-slim          # у каждой задачи свой образ — тут нужен только Python
+  interruptible: true # прерывается при новом мр или пуше
   script:
-    - pip install -r requirements-dev.txt
+    - pip install "$(grep -E '^ruff==' requirements-dev.txt)"
     - ruff check .
     - ruff format --check .
 
 test:
   stage: test
-  image: docker:27                 # образ с docker CLI (и плагином compose)
+  image: docker:27-cli                 # только docker CLI + плагины compose и buildx
+  needs: []
+  interruptible: true # прерывается при новом мр или пуше
+  rules: 
+    - changes:
+      - app/**/*
+      - tests/**/*
+      - requirements*.txt
+      - docker-compose.yml
+      - .env.example
+      - pytest.ini
+      - .gitlab-ci.yml
+  cache:
+    key:
+      files: [requirements-dev.txt]   # надпись на сумке = хеш файла зависимостей
+    paths: [.cache/pip]               # что класть в сумку
+    when: always                      # сохранять и при упавших тестах: пакеты от этого не зависят
   services:
     - docker:27-dind               # Docker-демон рядом, доступен по имени хоста «docker»
   variables:
@@ -43,13 +58,12 @@ test:
     - docker compose up -d --build
     - pytest --alluredir=allure-results --junitxml=report.xml
   after_script:
-    # выполняется всегда, даже если script упал: логи сервисов и уборка
-    - docker compose logs
+    - docker compose logs --no-color > compose.log   # всегда в файл (artifacts собираются ПОСЛЕ after_script)
+    - '[ "$CI_JOB_STATUS" != "success" ] && tail -n 200 compose.log || true'  # в лог — только при провале
     - docker compose down -v
   artifacts:
     when: always                   # сохранить и при падении
     expire_in: 30 days
-    paths:
-      - allure-results
+    paths: [allure-results, compose.log]
     reports:
       junit: report.xml            # → вкладка Tests в пайплайне
