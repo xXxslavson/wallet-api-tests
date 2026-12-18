@@ -38,6 +38,8 @@ test:
   services:
     - docker:27-dind               # Docker-демон рядом, доступен по имени хоста «docker»
   variables:
+    # pip кладёт кэш внутрь проекта — только оттуда GitLab умеет его сохранять
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
     # куда docker CLI отправляет команды: в демон из сервиса, без TLS (проще для учебного CI)
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
